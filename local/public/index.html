@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#211925">
+  <title>搭档，陪你一起玩</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-active="false">
+  <div class="app">
+    <aside class="presence-rail" aria-hidden="true">
+      <div class="rail-fill" id="railFill"></div>
+      <div class="rail-beacon"></div>
+    </aside>
+
+    <div class="room">
+      <header class="masthead">
+        <div>
+          <h1>搭档，陪你一起玩</h1>
+          <div class="state-line" aria-live="polite">
+            <span class="state-dot" aria-hidden="true"></span>
+            <span id="presenceText">正在看看你</span>
+          </div>
+        </div>
+        <div class="masthead-actions">
+          <button class="settings-trigger clear-chat-trigger" id="clearChatTopButton" type="button" aria-label="清空聊天记录" title="只清空这个电脑窗；Aru 里的对话不受影响">清空聊天记录</button>
+          <button class="settings-trigger" id="openSettings" type="button" aria-label="打开陪玩设置">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>
+            </svg>
+            <span>设置</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="notice" id="connectionNotice" hidden>
+        <span id="connectionNoticeText">还没接上 Aru Host 的发送凭据。</span>
+        <button id="connectionNoticeButton" type="button">去设置</button>
+      </div>
+
+      <main class="chat-scroll" id="chatScroll">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-mark" aria-hidden="true">“</div>
+          <h2>这一局，两个人一起玩。</h2>
+          <p>你在电脑这边说的话会进 Aru；搭档想开口时，回信会落在这里。</p>
+        </div>
+        <section class="chat" id="chat" aria-label="和搭档的聊天" aria-live="polite"></section>
+      </main>
+
+      <footer class="composer-area">
+        <div class="composer-inner">
+          <div class="composer">
+            <label class="visually-hidden" for="messageInput">在电脑聊天窗和搭档说话</label>
+            <textarea id="messageInput" rows="1" maxlength="4000" placeholder="和他说一句……" autocomplete="off"></textarea>
+            <button class="send-button" id="sendButton" type="button">发给他</button>
+          </div>
+          <div class="under-row">
+            <button class="look-button" id="lookButton" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.4"/>
+              </svg>
+              <span>叫他来看</span>
+            </button>
+            <button class="look-button" id="reloadButton" type="button" title="读档或进度回退后点它，旧进度作废">读档了</button>
+            <button class="toggle" id="autoToggle" type="button" aria-pressed="true">
+              <span class="toggle-track" aria-hidden="true"><span class="toggle-knob"></span></span>
+              <span>自动叫他</span>
+            </button>
+            <span class="under-status" id="statusText" aria-live="polite"></span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <dialog class="settings" id="settingsDialog" aria-labelledby="settingsTitle">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h2 id="settingsTitle">陪玩设置</h2>
+        <button class="close-button" id="closeSettings" type="button">收起</button>
+      </div>
+      <div class="drawer-body">
+        <section class="settings-group">
+          <h3>叫他的三句话</h3>
+          <p class="group-note">这三句会以你的口吻出现在 Aru。写短一点、自然一点就好；搭档靠意思理解，不靠固定符号。</p>
+          <div class="inline-actions" style="margin-top:0; margin-bottom:16px;">
+            <button class="small-button rose" id="copyWorldbook" type="button">复制世界书</button>
+            <span class="field-help" style="margin-top:0;">贴到 Aru 的世界书里，陪玩时打开；这里改了文案后，再复制一次。</span>
+          </div>
+          <label class="field">
+            <span class="field-label">游戏内容自动更新时</span>
+            <input id="promptAuto" type="text" maxlength="180" autocomplete="off">
+            <span class="field-help">攒够下面的内容、安静下来并隔过冷却，电脑才用这句叫他；真正的结局或重要事件，以及你手动叫他，不用等。</span>
+          </label>
+          <label class="field">
+            <span class="field-label">你手动点“叫他来看”时</span>
+            <input id="promptManual" type="text" maxlength="180" autocomplete="off">
+            <span class="field-help">只发这一句，不附任何参数。</span>
+          </label>
+          <label class="field">
+            <span class="field-label">你在电脑聊天窗回他时</span>
+            <input id="promptChatPrefix" type="text" maxlength="100" autocomplete="off">
+            <span class="field-help">会接在你打的原文前面。后半句保留“游戏聊天窗”的意思，搭档才知道要把回复带回来。</span>
+          </label>
+        </section>
+
+        <section class="settings-group">
+          <h3>多久叫他一次</h3>
+          <p class="group-note">只算剧情台词、旁白和普通事件；每回合的选牌、查验、普通选项和数值跳动不会叫醒他，只会记着等你叫他看。</p>
+          <div class="pair">
+            <label class="field">
+              <span class="field-label">攒几条剧情或事件</span>
+              <input id="thresholdLines" type="number" inputmode="numeric" min="1" max="200" step="1">
+            </label>
+            <label class="field">
+              <span class="field-label">或攒几个字</span>
+              <input id="thresholdChars" type="number" inputmode="numeric" min="50" max="5000" step="50">
+            </label>
+          </div>
+          <div class="pair">
+            <label class="field">
+              <span class="field-label">内容够了，还要安静几秒</span>
+              <input id="quietSeconds" type="number" inputmode="decimal" min="0" max="60" step="1">
+            </label>
+            <label class="field">
+              <span class="field-label">两次自动叫他至少隔几秒</span>
+              <input id="cooldownSeconds" type="number" inputmode="decimal" min="0" max="600" step="5">
+            </label>
+          </div>
+          <p class="field-help">条数和字数谁先到就算谁。“安静几秒”是在攒够以后，等你这段操作或对话停下来再叫他；“至少隔几秒”是两次他主动来看之间的间隔，免得动几下就来一次。</p>
+        </section>
+
+        <section class="settings-group">
+          <h3>接上 Aru</h3>
+          <p class="group-note">发送凭据只留在这台电脑，会加密后交给 Aru Host 的触发器。不要把发送凭据发到聊天里。</p>
+          <p class="status-note" id="bundleStatus">正在读连接状态……</p>
+          <label class="field">
+            <span class="field-label">Aru Host 触发器的发送凭据</span>
+            <textarea id="bundleInput" rows="3" spellcheck="false" autocomplete="off" placeholder="粘贴从 Aru 复制的发送凭据"></textarea>
+            <span class="field-help">已有凭据时这里不会回显。换一份就重新粘贴并保存。</span>
+          </label>
+          <div class="inline-actions">
+            <button class="small-button rose" id="saveBundleButton" type="button">保存凭据</button>
+            <button class="small-button" id="clearBundleButton" type="button" hidden>清除凭据</button>
+          </div>
+          <p class="field-label" style="margin-top: 19px;">给手机 Aru 的 MCP 地址</p>
+          <p class="field-help" style="margin-top:0;">在 Aru 的 MCP 服务里新增 Streamable HTTP 服务：地址填下面复制出来的纯地址；请求头/Headers 加一条 Authorization，值用“复制请求头”带过去。只有 Aru 只让填一条链接时，才用“带口令链接”。</p>
+          <ul class="mcp-list" id="mcpList"></ul>
+        </section>
+
+        <section class="settings-group">
+          <h3>截图和本地记录</h3>
+          <p class="group-note">搭档叫你看截图时，电脑只截当前游戏窗口，原图直接交给他，不识字、不另送模型、不保存成照片墙。</p>
+          <label class="field">
+            <span class="field-label">游戏窗口标题里的一段字</span>
+            <input id="windowTitle" type="text" maxlength="120" autocomplete="off" placeholder="例如：PUKEY GODDESS">
+            <span class="field-help">用来认出该截哪个窗口。留空的话，先试最前面的游戏窗口。</span>
+          </label>
+          <div class="pair" style="margin-top:16px;">
+            <label class="field">
+              <span class="field-label">电脑聊天记录留几天</span>
+              <select id="retentionDays">
+                <option value="1">1 天</option><option value="3">3 天</option><option value="7">7 天</option><option value="14">14 天</option>
+              </select>
+            </label>
+          </div>
+          <div class="inline-actions">
+            <button class="text-button danger" id="clearChatButton" type="button">清空电脑聊天记录</button>
+          </div>
+          <p class="field-help">过期或清空只影响这个电脑窗里的文字和展示记录；Aru 里原来的对话不会删。</p>
+        </section>
+      </div>
+      <div class="drawer-foot">
+        <button class="text-button" id="resetPromptsButton" type="button">恢复默认文案</button>
+        <button class="save-button" id="saveSettingsButton" type="button">存好</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      const els = {
+        railFill: $('railFill'), presenceText: $('presenceText'), connectionNotice: $('connectionNotice'),
+        connectionNoticeText: $('connectionNoticeText'), connectionNoticeButton: $('connectionNoticeButton'),
+        chatScroll: $('chatScroll'), chat: $('chat'), emptyState: $('emptyState'),
+        messageInput: $('messageInput'), sendButton: $('sendButton'), lookButton: $('lookButton'), reloadButton: $('reloadButton'),
+        autoToggle: $('autoToggle'), statusText: $('statusText'), settingsDialog: $('settingsDialog'),
+        openSettings: $('openSettings'), closeSettings: $('closeSettings'), promptAuto: $('promptAuto'),
+        promptManual: $('promptManual'), promptChatPrefix: $('promptChatPrefix'), thresholdLines: $('thresholdLines'),
+        thresholdChars: $('thresholdChars'), quietSeconds: $('quietSeconds'), cooldownSeconds: $('cooldownSeconds'),
+        bundleStatus: $('bundleStatus'), bundleInput: $('bundleInput'),
+        saveBundleButton: $('saveBundleButton'), clearBundleButton: $('clearBundleButton'), mcpList: $('mcpList'),
+        windowTitle: $('windowTitle'), retentionDays: $('retentionDays'), clearChatButton: $('clearChatButton'),
+        resetPromptsButton: $('resetPromptsButton'), saveSettingsButton: $('saveSettingsButton'), toast: $('toast'),
+        copyWorldbook: $('copyWorldbook'),
+      };
+      let state = null;
+      let lastMessages = '';
+      let toastTimer = 0;
+      let sending = false;
+
+      function toast(text, kind = '') {
+        clearTimeout(toastTimer);
+        els.toast.textContent = text;
+        els.toast.className = 'toast show' + (kind ? ' ' + kind : '');
+        toastTimer = setTimeout(() => { els.toast.className = 'toast' + (kind ? ' ' + kind : ''); }, 3200);
+      }
+
+      async function api(path, options = {}) {
+        const response = await fetch(path, {
+          ...options,
+          headers: { 'content-type': 'application/json', ...(options.headers || {}) },
+        });
+        let body = {};
+        try { body = await response.json(); } catch {}
+        if (!response.ok || body.ok === false) throw new Error(body.error || '电脑窗服务没有回应。');
+        return body;
+      }
+
+      function safeText(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function renderMessages(messages) {
+        const signature = JSON.stringify(messages.map(message => [message.id, message.role, message.text]));
+        if (signature === lastMessages) return;
+        lastMessages = signature;
+        els.chat.replaceChildren();
+        els.emptyState.hidden = messages.length > 0;
+        for (const message of messages) {
+          const article = document.createElement('article');
+          article.className = 'message ' + (message.role === 'companion' ? 'companion' : 'player');
+          const meta = safeText('div', 'msg-meta', message.role === 'companion' ? '搭档' : '你');
+          const body = safeText('div', 'msg-body', message.text);
+          article.append(meta, body);
+          els.chat.append(article);
+        }
+        requestAnimationFrame(() => {
+          const nearBottom = els.chatScroll.scrollHeight - els.chatScroll.scrollTop - els.chatScroll.clientHeight < 180;
+          if (nearBottom || !state || !state.messages?.length) els.chatScroll.scrollTop = els.chatScroll.scrollHeight;
+        });
+      }
+
+      async function copyText(text, okMessage) {
+        try {
+          await navigator.clipboard.writeText(text);
+          toast(okMessage);
+        } catch {
+          toast('复制没成功，请手动复制。', 'error');
+        }
+      }
+
+      function renderMcpUrls(urls, authHeader) {
+        els.mcpList.replaceChildren();
+        if (authHeader) {
+          const li = document.createElement('li');
+          li.append(safeText('span', 'mcp-host', 'Authorization: Bearer ••••（请求头）'));
+          const hb = safeText('button', 'small-button rose', '复制请求头');
+          hb.type = 'button';
+          hb.addEventListener('click', () => copyText(authHeader, '请求头复制好了，填到 Aru 的 Headers 里。'));
+          const wrap = document.createElement('span');
+          wrap.className = 'mcp-actions';
+          wrap.append(hb);
+          li.append(wrap);
+          els.mcpList.append(li);
+        }
+        for (const raw of urls || []) {
+          let clean = raw;
+          let label = raw;
+          try {
+            const u = new URL(raw);
+            label = u.host + u.pathname;
+            clean = u.origin + u.pathname;
+          } catch {}
+          const li = document.createElement('li');
+          li.append(safeText('span', 'mcp-host', label));
+          const actions = document.createElement('span');
+          actions.className = 'mcp-actions';
+          const address = safeText('button', 'small-button', '复制地址');
+          address.type = 'button';
+          address.addEventListener('click', () => copyText(clean, '纯地址复制好了，请求头另外复制。'));
+          const legacy = safeText('button', 'small-button', '带口令链接');
+          legacy.type = 'button';
+          legacy.addEventListener('click', () => copyText(raw, '带口令的备用链接复制好了。'));
+          actions.append(address, legacy);
+          li.append(actions);
+          els.mcpList.append(li);
+        }
+        if (!els.mcpList.children.length) els.mcpList.append(safeText('li', 'mcp-host', '正在等本机地址……'));
+      }
+
+      function updateConnection() {
+        const connection = state.connection || {};
+        const ready = connection.configured && !connection.invalid;
+        els.connectionNotice.hidden = ready;
+        els.bundleStatus.textContent = ready
+          ? '已设置发送凭据，可以叫醒 Aru 里的搭档。'
+          : connection.invalid
+            ? '之前存的发送凭据读不出来，请在下面重新粘贴一份。'
+            : '还没有设置发送凭据。';
+        els.bundleStatus.className = 'status-note ' + (ready ? 'good' : connection.invalid ? 'bad' : '');
+        els.clearBundleButton.hidden = !connection.configured;
+      }
+
+      function renderState() {
+        if (!state) return;
+        const status = state.status;
+        const active = status.active;
+        document.body.dataset.active = active ? 'true' : 'false';
+        updateConnection();
+        els.autoToggle.setAttribute('aria-pressed', String(status.autoEnabled));
+        if (active?.reason === 'chat') els.presenceText.textContent = '他正在回你';
+        else if (active) els.presenceText.textContent = '他正在看这一页';
+        else if (status.autoEnabled) els.presenceText.textContent = '他在旁边';
+        else els.presenceText.textContent = '他先歇着';
+
+        if (status.queuedChats > 0 && active) els.statusText.textContent = `他还在处理上一轮；你的 ${status.queuedChats} 句话已优先排好，先等你这条消息的回复。`;
+        else if (active?.reason === 'chat') els.statusText.textContent = '你刚发的话已经送到，他在想怎么回。';
+        else if (active) els.statusText.textContent = '他正在读你翻到的内容，要不要开口由他。';
+        else if (!status.autoEnabled) els.statusText.textContent = '自动叫他先关了，想让他看时点“叫他来看”。';
+        else {
+          const needLines = Math.max(0, state.trigger.lines - status.pendingLines);
+          const needChars = Math.max(0, state.trigger.characters - status.pendingCharacters);
+          const enough = needLines === 0 || needChars === 0;
+          if (enough && status.quietRemainingMs > 0) els.statusText.textContent = '内容先记着了，等你这阵安静下来再叫他。';
+          else if (enough && status.cooldownRemainingMs > 0) els.statusText.textContent = `刚来陪过，再过 ${Math.ceil(status.cooldownRemainingMs / 1000)} 秒才会自动叫他。`;
+          else if (enough) els.statusText.textContent = '内容够了，他一有空就会来看。';
+          else if (!status.pendingLines && !status.pendingCharacters) els.statusText.textContent = '你玩着，他在旁边攒着；不会每句都来打扰。';
+          else els.statusText.textContent = `再攒 ${needLines} 条或 ${needChars} 个字；攒够还要安静一会儿才会叫他。`;
+        }
+
+        let fraction = 0;
+        if (status.autoEnabled && state.trigger.lines > 0 && state.trigger.characters > 0) {
+          fraction = Math.max(status.pendingLines / state.trigger.lines, status.pendingCharacters / state.trigger.characters);
+        }
+        if (active) fraction = 1;
+        els.railFill.style.height = Math.round(Math.max(0, Math.min(1, fraction)) * 100) + '%';
+        renderMessages(state.messages || []);
+      }
+
+      async function refresh() {
+        try {
+          state = await api('/api/state', { method: 'GET' });
+          renderState();
+        } catch (error) {
+          // Polls should not spam a toast every second. A visible status line is enough.
+          els.statusText.textContent = '电脑窗服务没有回应，正在重试。';
+        }
+      }
+
+      function autoGrow() {
+        const input = els.messageInput;
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 132) + 'px';
+      }
+
+      async function sendMessage() {
+        const text = els.messageInput.value.trim();
+        if (!text || sending) return;
+        sending = true;
+        els.sendButton.disabled = true;
+        try {
+          const result = await api('/api/send', { method: 'POST', body: JSON.stringify({ text }) });
+          els.messageInput.value = '';
+          autoGrow();
+          if (result.announced) toast('你的话已经先发出去了，他回完手上这一轮就回你。');
+          else if (result.queued) toast('前面还有话没回完，这句排在后面，轮到就马上送。');
+          else toast('发给他了。');
+          await refresh();
+        } catch (error) {
+          toast(error.message, 'error');
+        } finally {
+          sending = false;
+          els.sendButton.disabled = false;
+          els.messageInput.focus();
+        }
+      }
+
+      async function manualLook() {
+        els.lookButton.disabled = true;
+        try {
+          await api('/api/manual', { method: 'POST', body: '{}' });
+          toast('叫他了，他来看看。');
+          await refresh();
+        } catch (error) {
+          toast(error.message, 'error');
+        } finally {
+          els.lookButton.disabled = false;
+        }
+      }
+
+      async function toggleAuto() {
+        const next = els.autoToggle.getAttribute('aria-pressed') !== 'true';
+        try {
+          await api('/api/auto', { method: 'POST', body: JSON.stringify({ enabled: next }) });
+          await refresh();
+          toast(next ? '好的，他会自己来看看。' : '先不自动叫他了，需要时点“叫他来看”。');
+        } catch (error) {
+          toast(error.message, 'error');
+        }
+      }
+
+      async function reloadTimeline() {
+        if (!confirm('告诉搭档刚才读档／进度回退了，之前看到的较后进度作废，以现在为准？')) return;
+        els.reloadButton.disabled = true;
+        try {
+          await api('/api/timeline/reset', { method: 'POST', body: '{}' });
+          toast('已经告诉搭档：旧进度作废，以现在的存档为准。');
+          await refresh();
+        } catch (error) {
+          toast(error.message, 'error');
+        } finally {
+          els.reloadButton.disabled = false;
+        }
+      }
+
+      function fillSettings() {
+        els.promptAuto.value = state.prompts.auto;
+        els.promptManual.value = state.prompts.manual;
+        els.promptChatPrefix.value = state.prompts.chatPrefix;
+        els.thresholdLines.value = state.trigger.lines;
+        els.thresholdChars.value = state.trigger.characters;
+        els.quietSeconds.value = state.trigger.quietMs / 1000;
+        els.cooldownSeconds.value = state.trigger.cooldownMs / 1000;
+        els.windowTitle.value = state.capture?.windowTitle || '';
+        els.retentionDays.value = String(state.chatRetentionDays || 3);
+        els.bundleInput.value = '';
+        renderMcpUrls(state.mcp?.urls || [], state.mcp?.authHeader || '');
+        updateConnection();
+      }
+
+      async function openSettings() {
+        await refresh();
+        fillSettings();
+        els.settingsDialog.showModal();
+      }
+
+      async function saveSettings() {
+        const prompts = {
+          auto: els.promptAuto.value.trim(),
+          manual: els.promptManual.value.trim(),
+          chatPrefix: els.promptChatPrefix.value.trim(),
+        };
+        if (!prompts.auto || !prompts.manual || !prompts.chatPrefix) {
+          toast('三句话都要留着内容，不能空着。', 'error');
+          return;
+        }
+        const trigger = {
+          lines: Number(els.thresholdLines.value),
+          characters: Number(els.thresholdChars.value),
+          quietMs: Number(els.quietSeconds.value) * 1000,
+          cooldownMs: Number(els.cooldownSeconds.value) * 1000,
+        };
+        if (!Number.isFinite(trigger.lines) || trigger.lines < 1 || !Number.isFinite(trigger.characters) || trigger.characters < 50) {
+          toast('条数要大于零，字数至少 50。', 'error');
+          return;
+        }
+        if (!Number.isFinite(trigger.quietMs) || trigger.quietMs < 0 || trigger.quietMs > 60000
+          || !Number.isFinite(trigger.cooldownMs) || trigger.cooldownMs < 0 || trigger.cooldownMs > 600000) {
+          toast('安静时间填 0 到 60 秒；间隔填 0 到 600 秒。', 'error');
+          return;
+        }
+        els.saveSettingsButton.disabled = true;
+        try {
+          await api('/api/settings', {
+            method: 'POST',
+            body: JSON.stringify({
+              prompts, trigger,
+              capture: { windowTitle: els.windowTitle.value.trim() },
+              chatRetentionDays: Number(els.retentionDays.value),
+            }),
+          });
+          toast('存好了。');
+          await refresh();
+          fillSettings();
+        } catch (error) {
+          toast(error.message, 'error');
+        } finally {
+          els.saveSettingsButton.disabled = false;
+        }
+      }
+
+      function resetPrompts() {
+        if (!state?.defaults) return;
+        els.promptAuto.value = state.defaults.auto;
+        els.promptManual.value = state.defaults.manual;
+        els.promptChatPrefix.value = state.defaults.chatPrefix;
+        const defaults = state.defaultTrigger || { lines: 20, characters: 800, quietMs: 6000, cooldownMs: 45000 };
+        els.thresholdLines.value = defaults.lines;
+        els.thresholdChars.value = defaults.characters;
+        els.quietSeconds.value = defaults.quietMs / 1000;
+        els.cooldownSeconds.value = defaults.cooldownMs / 1000;
+      }
+
+      async function saveBundle() {
+        const raw = els.bundleInput.value.trim();
+        if (!raw) { toast('先把 Aru 里复制的发送凭据粘贴进来。', 'error'); return; }
+        els.saveBundleButton.disabled = true;
+        try {
+          await api('/api/connection', { method: 'POST', body: JSON.stringify({ senderBundle: raw }) });
+          els.bundleInput.value = '';
+          toast('发送凭据存好了。');
+          await refresh();
+          fillSettings();
+        } catch (error) {
+          toast(error.message, 'error');
+        } finally {
+          els.saveBundleButton.disabled = false;
+        }
+      }
+
+      async function clearBundle() {
+        if (!confirm('清除这台电脑里保存的 Aru 发送凭据？以后会自动叫你之前，得重新粘贴一份。')) return;
+        try {
+          await api('/api/connection/clear', { method: 'POST', body: '{}' });
+          toast('发送凭据清掉了。');
+          await refresh();
+          fillSettings();
+        } catch (error) { toast(error.message, 'error'); }
+      }
+
+      async function clearChat() {
+        if (!confirm('清空电脑聊天窗里的记录？Aru 里的对话不会受影响。')) return;
+        try {
+          await api('/api/chat/clear', { method: 'POST', body: '{}' });
+          lastMessages = '__reset__';
+          toast('电脑聊天记录清空了。');
+          await refresh();
+        } catch (error) { toast(error.message, 'error'); }
+      }
+
+      els.sendButton.addEventListener('click', sendMessage);
+      els.messageInput.addEventListener('input', autoGrow);
+      els.messageInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+          event.preventDefault();
+          sendMessage();
+        }
+      });
+      els.lookButton.addEventListener('click', manualLook);
+      els.reloadButton.addEventListener('click', reloadTimeline);
+      els.autoToggle.addEventListener('click', toggleAuto);
+      els.openSettings.addEventListener('click', openSettings);
+      els.connectionNoticeButton.addEventListener('click', openSettings);
+      els.closeSettings.addEventListener('click', () => els.settingsDialog.close());
+      els.settingsDialog.addEventListener('click', event => { if (event.target === els.settingsDialog) els.settingsDialog.close(); });
+      els.saveSettingsButton.addEventListener('click', saveSettings);
+      els.resetPromptsButton.addEventListener('click', resetPrompts);
+      els.saveBundleButton.addEventListener('click', saveBundle);
+      els.clearBundleButton.addEventListener('click', clearBundle);
+els.clearChatButton.addEventListener('click', clearChat);
+els.clearChatTopButton = $('clearChatTopButton');
+els.clearChatTopButton.addEventListener('click', clearChat);
+      els.copyWorldbook.addEventListener('click', () => copyText(state?.worldBook || '', '世界书复制好了。贴到 Aru 的世界书里，陪玩时打开。'));
+
+      refresh();
+      setInterval(() => {
+        if (document.visibilityState === 'visible' && !els.settingsDialog.open) refresh();
+      }, 1500);
+    })();
+  </script>
+</body>
+</html>

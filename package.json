@@ -1,0 +1,13 @@
+{
+  "name": "coplay-og",
+  "version": "0.1.0",
+  "private": true,
+  "description": "本地游戏陪玩：把游戏里的文本、事件和状态交给 Aru 里的同一个伙伴；不 OCR，不自动操作游戏。",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node local/app.mjs --open",
+    "start:no-open": "node local/app.mjs",
+    "test": "node local/test/core.test.mjs && node local/test/integration.test.mjs"
+  }
+}

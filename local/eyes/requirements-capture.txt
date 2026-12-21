@@ -1,0 +1,3 @@
+# Optional: try window-specific capture with Windows Graphics Capture.
+# Install into local/third_party/py-windows-capture, or your own Python environment.
+windows-capture==2.0.1
