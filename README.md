@@ -8,6 +8,8 @@
 
 这个仓库从文字游戏版 Coplay Aru Fork 独立而来：文字游戏版继续专用；这里做通用底座和按游戏添加的小适配器。
 
+**给新游戏加兼容？** 先看 [新游戏兼容：接口判断与注意事项](docs/adding-games.md)：从哪找接口、怎么确认当前可见文字、状态/心跳/成就/读档要接什么，以及别走哪些岔路。
+
 ## 它不做什么
 
 - **不截图识字。** 只有搭档调用 `game_screenshot` 时才截当前游戏窗口原图；截图不用于剧情、事件或唤醒。
@@ -121,6 +123,7 @@ node tools/install-pukey.mjs status --game "<游戏根目录>"
 - `tools/install-pukey.mjs`：校验并安装官方 UE4SS、只读模组和事件文件位置。
 - `local/test/`：不启动游戏的自动测试。
 - `docs/调研来源.md`：调研记录、取舍和未采用的资料。
+- [docs/adding-games.md](docs/adding-games.md)：给新游戏加只读兼容的通用判断顺序、注意事项和验收清单。
 - `CREDITS.md`：实际复用的代码、依赖、许可和仅参考的名单。
 
 ## 数据、隐私和边界
